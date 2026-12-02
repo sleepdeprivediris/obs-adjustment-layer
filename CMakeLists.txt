@@ -95,8 +95,13 @@ if(NOT IS_IN_TREE)
     else()
         # Best-effort fallback (often not available)
         find_package(LibObs QUIET)
-        if(LibObs_FOUND)
-            message(STATUS "LibObs package found via find_package(LibObs)")
+        if(NOT LibObs_FOUND)
+            # Linux distro packages (Arch, Fedora, Ubuntu obs-studio dev files)
+            # export the package as "libobs" with an OBS::libobs target.
+            find_package(libobs QUIET)
+        endif()
+        if(LibObs_FOUND OR libobs_FOUND)
+            message(STATUS "LibObs package found via find_package")
             if(TARGET OBS::libobs)
                 set(LIBOBS_TARGET OBS::libobs)
             elseif(TARGET libobs)
@@ -108,7 +113,8 @@ if(NOT IS_IN_TREE)
             message(FATAL_ERROR
                 "Stand-alone build: LibObs not found.\n"
                 "Please pass -DLIBOBS_INCLUDE_DIR=<path-to-obs/libobs> and -DLIBOBS_LIB=<path-to-libobs>.\n"
-                "Example (macOS): -DLIBOBS_INCLUDE_DIR=.../obs-studio/libobs -DLIBOBS_LIB=.../libobs.dylib"
+                "Example (macOS): -DLIBOBS_INCLUDE_DIR=.../obs-studio/libobs -DLIBOBS_LIB=.../libobs.dylib\n"
+                "On Linux, install your distribution's OBS Studio development files (e.g. obs-studio on Arch)."
             )
         endif()
     endif()
@@ -208,6 +214,35 @@ else()
         )
         install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/data/graphics
             DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/dist/plugins/adjustment-layer/data
+            PATTERN ".DS_Store" EXCLUDE
+        )
+
+    elseif(UNIX)
+        # Linux: OBS loads "<plugins>/<name>/bin/64bit/<name>.so" and looks for
+        # the module's data in "<plugins>/<name>/data". The module name comes
+        # from the file name, so drop CMake's default "lib" prefix.
+        set_target_properties(adjustment-layer PROPERTIES PREFIX "")
+
+        # Default: install straight into the user's OBS plugin folder.
+        # Override with -DADJUSTMENT_LAYER_INSTALL_DIR=<dir> (e.g. for packaging).
+        if(NOT DEFINED ADJUSTMENT_LAYER_INSTALL_DIR)
+            if(DEFINED ENV{XDG_CONFIG_HOME} AND NOT "$ENV{XDG_CONFIG_HOME}" STREQUAL "")
+                set(_obs_config_home "$ENV{XDG_CONFIG_HOME}")
+            else()
+                set(_obs_config_home "$ENV{HOME}/.config")
+            endif()
+            set(ADJUSTMENT_LAYER_INSTALL_DIR "${_obs_config_home}/obs-studio/plugins/adjustment-layer")
+        endif()
+        message(STATUS "adjustment-layer: Linux install dir: ${ADJUSTMENT_LAYER_INSTALL_DIR}")
+
+        install(TARGETS adjustment-layer
+            LIBRARY DESTINATION ${ADJUSTMENT_LAYER_INSTALL_DIR}/bin/64bit
+        )
+        install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/data/locale
+            DESTINATION ${ADJUSTMENT_LAYER_INSTALL_DIR}/data
+        )
+        install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/data/graphics
+            DESTINATION ${ADJUSTMENT_LAYER_INSTALL_DIR}/data
             PATTERN ".DS_Store" EXCLUDE
         )
     endif()

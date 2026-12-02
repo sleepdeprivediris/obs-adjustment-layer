@@ -76,6 +76,28 @@ The built plugin will be generated in the `dist` directory.
 
 ---
 
+### Linux Build
+
+On Linux the plugin builds against your distribution's OBS Studio package; no OBS source checkout is needed.
+
+1. Install OBS Studio with its development files and a build toolchain, e.g. on Arch-based distros:
+   ```bash
+   sudo pacman -S --needed obs-studio base-devel cmake ninja
+   ```
+   (Debian/Ubuntu: `libobs-dev`, `cmake`, `ninja-build`, `build-essential`.)
+
+2. Build and install into your OBS user plugin folder (`~/.config/obs-studio/plugins/adjustment-layer`):
+   ```bash
+   cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+   cmake --build build
+   cmake --install build
+   ```
+   To install somewhere else (packaging, Flatpak, …), add `-DADJUSTMENT_LAYER_INSTALL_DIR=<dir>` to the first command.
+
+3. Restart OBS. "Adjustment Layer" appears in the Sources list.
+
+---
+
 ### In-tree Build (Optional)
 
 Build the plugin as part of the OBS Studio source tree.  
